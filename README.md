@@ -1,6 +1,6 @@
-# template website
+# __PROJECT_NAME__
 
-Public website for GAJETOso. Built with Next.js and deployed to Cloudflare Workers through OpenNext.
+Public website for __COMPANY_NAME__. Built with Next.js and deployed to Cloudflare Workers through OpenNext.
 
 ## Edit the content
 
