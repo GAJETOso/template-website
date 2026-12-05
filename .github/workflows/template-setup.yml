@@ -1,0 +1,62 @@
+# Runs once in a repo created from this template, then deletes itself.
+# Replaces the placeholders below across the codebase:
+#   __PROJECT_SLUG__   -> repo name in lowercase-kebab (e.g. boaz-agro-website)
+#   __PROJECT_NAME__   -> repo name with _ and - turned into spaces (e.g. BOAZ AGRO Website)
+#   __COMPANY_NAME__   -> the company_name input, or the repo owner on the automatic run
+#   __YEAR__           -> current year
+#
+# Automatic: runs on the first push of a new repo made from the template.
+# Manual: Actions tab -> "Template setup" -> Run workflow, to set the company name.
+name: Template setup
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      company_name:
+        description: "Legal company name for LICENSE and footer (e.g. BOAZ AGRO LIMITED)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    # Skip inside the template repo itself, and only run on the very first push.
+    if: >-
+      github.event.repository.is_template == false &&
+      (github.event_name == 'workflow_dispatch' || github.run_number == 1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Replace placeholders
+        env:
+          REPO: ${{ github.event.repository.name }}
+          OWNER: ${{ github.repository_owner }}
+          COMPANY_INPUT: ${{ inputs.company_name }}
+        run: |
+          set -euo pipefail
+          slug=$(echo "$REPO" | tr '[:upper:]_ ' '[:lower:]--')
+          name=$(echo "$REPO" | tr '_-' '  ')
+          company="${COMPANY_INPUT:-$OWNER}"
+          year=$(date +%Y)
+          files=$(grep -rlI --exclude-dir=.git -e '__PROJECT_SLUG__' -e '__PROJECT_NAME__' -e '__COMPANY_NAME__' -e '__YEAR__' . || true)
+          for f in $files; do
+            sed -i \
+              -e "s|__PROJECT_SLUG__|${slug}|g" \
+              -e "s|__PROJECT_NAME__|${name}|g" \
+              -e "s|__COMPANY_NAME__|${company}|g" \
+              -e "s|__YEAR__|${year}|g" "$f"
+          done
+          rm -f .github/workflows/template-setup.yml
+          rm -f TEMPLATE.md
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: initialise from template" || echo "Nothing to change"
+          git push
