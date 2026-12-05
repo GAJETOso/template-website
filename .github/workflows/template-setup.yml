@@ -32,7 +32,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' || github.run_number == 1)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Replace placeholders
         env:
