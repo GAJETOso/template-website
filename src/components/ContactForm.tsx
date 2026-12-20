@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { site } from "@/data/site";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
 export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT;
+  // Synchronous guard: state updates are async, so a fast double-click could
+  // otherwise send the request twice before `disabled` takes effect.
+  const inFlight = useRef(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -20,16 +25,21 @@ export function ContactForm() {
       return;
     }
 
+    if (inFlight.current) return;
+    inFlight.current = true;
     setStatus("sending");
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(data),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       setStatus(res.ok ? "sent" : "error");
     } catch {
       setStatus("error");
+    } finally {
+      inFlight.current = false;
     }
   }
 
